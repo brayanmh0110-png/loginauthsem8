@@ -1,8 +1,13 @@
 package com.example.loginauth.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -17,12 +22,15 @@ fun AppNavigation(viewModel: AuthViewModel) {
     val navController = rememberNavController()
     val sessionState by viewModel.sessionState.collectAsState()
 
-    // Mientras carga la sesión, podemos mostrar una pantalla en blanco o de carga
+    // 1. Splash / Check State: Mientras carga la sesión desde DataStore
     if (sessionState is SessionState.Loading) {
-        // Podrías poner un CircularProgressIndicator aquí
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
         return
     }
 
+    // 2. Decisión de ruta inicial
     val startDest = if (sessionState is SessionState.Authenticated) "home" else "login"
 
     NavHost(navController = navController, startDestination = startDest) {
@@ -42,6 +50,11 @@ fun AppNavigation(viewModel: AuthViewModel) {
         composable("register") {
             RegisterScreen(
                 viewModel = viewModel,
+                onNavigateToHome = {
+                    navController.navigate("home") {
+                        popUpTo("register") { inclusive = true }
+                    }
+                },
                 onNavigateToLogin = {
                     navController.navigate("login")
                 }

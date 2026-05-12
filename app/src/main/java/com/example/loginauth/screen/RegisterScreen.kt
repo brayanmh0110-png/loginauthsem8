@@ -10,13 +10,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.loginauth.viewmodel.AuthViewModel
+import com.example.loginauth.viewmodel.SessionState
 
 @Composable
-fun RegisterScreen(viewModel: AuthViewModel, onNavigateToLogin: () -> Unit) {
+fun RegisterScreen(viewModel: AuthViewModel, onNavigateToHome: () -> Unit, onNavigateToLogin: () -> Unit) {
     var emailState by remember { mutableStateOf("") }
     var passState by remember { mutableStateOf("") }
     val message by viewModel.message.collectAsState()
+    val sessionState by viewModel.sessionState.collectAsState()
     val context = LocalContext.current
+
+    // Navegar a Home si el registro fue exitoso y marcó sesión
+    LaunchedEffect(sessionState) {
+        if (sessionState is SessionState.Authenticated) {
+            onNavigateToHome()
+        }
+    }
 
     LaunchedEffect(message) {
         if (message.isNotEmpty()) {

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "139576510148",
+    "project_id": "sem8auth",
+    "storage_bucket": "sem8auth.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:139576510148:android:5adc7a18667ecb80036b91",
+        "android_client_info": {
+          "package_name": "com.example.loginauth"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGwJ6KOg0ulKFlcaCJj-TWBF73ykQPnsU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

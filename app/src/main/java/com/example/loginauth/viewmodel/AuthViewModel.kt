@@ -1,15 +1,15 @@
 package com.example.loginauth.viewmodel
 
-import android.content.Context
 import android.app.Application
+import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -24,14 +24,14 @@ sealed class SessionState {
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
-    // Claves de DataStore
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     private val sessionEmailKey = stringPreferencesKey("session_email")
 
     // Estado para mensajes de la UI
     private val _message = MutableStateFlow("")
     val message: StateFlow<String> = _message
 
-    // Estado de la sesión actual
+    // Estado de la sesión actual (Persistido en DataStore)
     private val _sessionState = MutableStateFlow<SessionState>(SessionState.Loading)
     val sessionState: StateFlow<SessionState> = _sessionState
 
@@ -54,37 +54,47 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun register(email: String, pass: String) {
-        viewModelScope.launch {
-            val userKey = stringPreferencesKey("user_$email")
-            val prefs = getApplication<Application>().dataStore.data.first()
-            
-            if (prefs[userKey] != null) {
-                _message.value = "Usuario ya registrado"
-            } else {
-                getApplication<Application>().dataStore.edit { it[userKey] = pass }
-                _message.value = "Usuario registrado correctamente"
-            }
+        if (email.isEmpty() || pass.isEmpty()) {
+            _message.value = "Completa todos los campos"
+            return
         }
+        auth.createUserWithEmailAndPassword(email, pass)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    saveSession(email)
+                    _message.value = "Usuario registrado correctamente"
+                } else {
+                    _message.value = "Error: ${task.exception?.message}"
+                }
+            }
     }
 
     fun login(email: String, pass: String) {
-        viewModelScope.launch {
-            val userKey = stringPreferencesKey("user_$email")
-            val prefs = getApplication<Application>().dataStore.data.first()
-            
-            val storedPass = prefs[userKey]
-            if (storedPass != null && (storedPass == pass)) {
-                getApplication<Application>().dataStore.edit { it[sessionEmailKey] = email }
-                _message.value = "Inicio de sesión exitoso"
-            } else {
-                _message.value = "Credenciales incorrectas"
+        if (email.isEmpty() || pass.isEmpty()) {
+            _message.value = "Completa todos los campos"
+            return
+        }
+        auth.signInWithEmailAndPassword(email, pass)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    saveSession(email)
+                    _message.value = "Inicio de sesión exitoso"
+                } else {
+                    _message.value = "Credenciales incorrectas"
+                }
             }
+    }
+
+    private fun saveSession(email: String) {
+        viewModelScope.launch {
+            getApplication<Application>().dataStore.edit { it[sessionEmailKey] = email }
         }
     }
 
     fun logout() {
         viewModelScope.launch {
-            getApplication<Application>().dataStore.edit { it.remove(sessionEmailKey) }
+            auth.signOut() // Cierra sesión en Firebase
+            getApplication<Application>().dataStore.edit { it.remove(sessionEmailKey) } // Limpia DataStore
             _message.value = ""
         }
     }
